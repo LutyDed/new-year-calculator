@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#101a22">
+<title>Новогодний калькулятор</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#101a22;--panel:#172630;--green:#4bd18b;--red:#e45d62;--text:#f4f7f6;--muted:#a9bac0}
+*{box-sizing:border-box} html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+body{overflow:hidden;background:radial-gradient(ellipse at 50% 0%,#23404a 0,#101a22 62%)}
+.app{position:relative;z-index:1;width:min(100%,440px);min-height:100dvh;margin:auto;padding:20px 18px 18px;display:flex;flex-direction:column;justify-content:center;gap:14px}
+header{text-align:center}.eyebrow{font-size:12px;letter-spacing:3px;color:var(--green);font-weight:800}.title{font-size:25px;font-weight:800;margin:5px 0 0}.subtitle{font-size:12px;color:var(--muted);margin-top:4px}
+.display{background:rgba(7,15,20,.78);border:1px solid #2c444d;border-radius:22px;padding:17px 18px;min-height:112px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 12px 30px #0003}
+.expression{font-size:17px;color:var(--muted);min-height:25px;overflow-wrap:anywhere;text-align:right}
+.result{font-size:clamp(30px,8vw,42px);font-weight:750;text-align:right;overflow-wrap:anywhere}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+button{border:0;border-radius:17px;min-height:62px;background:#243640;color:var(--text);font-size:21px;font-weight:650;box-shadow:0 4px 0 #14232b;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #14232b}
+button.op{background:#315247;color:#b9f4d4}button.utility{background:#59383d;color:#ffd2d3}button.equal{background:var(--green);color:#092219;font-size:25px}button.zero{grid-column:span 2}
+.footer{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:11px;padding:2px 3px}
+.snow{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.flake{position:absolute;top:-15px;color:#fff;opacity:.75;animation:fall linear infinite;text-shadow:0 0 7px #fff8}
+@keyframes fall{to{transform:translate3d(var(--drift),110vh,0) rotate(360deg)}}
+.snowman{position:fixed;right:max(12px,calc((100vw - 440px)/2 + 10px));bottom:7px;width:62px;height:82px;z-index:2;cursor:pointer;filter:drop-shadow(0 3px 4px #0005);transition:transform .25s}
+.snowman:active{transform:scale(.9) rotate(-8deg)}
+.snowman .body{position:absolute;bottom:0;left:8px;width:48px;height:48px;border-radius:50%;background:#edf5f5;border:2px solid #c9d9dc}
+.snowman .head{position:absolute;bottom:39px;left:17px;width:31px;height:31px;border-radius:50%;background:#f7fbfb;border:2px solid #c9d9dc}
+.eye{position:absolute;top:10px;width:4px;height:4px;background:#26353a;border-radius:50%}.eye.a{left:8px}.eye.b{right:8px}
+.nose{position:absolute;top:15px;left:14px;width:0;height:0;border-top:4px solid transparent;border-bottom:4px solid transparent;border-left:12px solid #f29b42}
+.scarf{position:absolute;bottom:39px;left:15px;width:37px;height:8px;border-radius:5px;background:#d84f55;z-index:2;transform:rotate(5deg)}
+.hat{position:absolute;bottom:66px;left:17px;width:31px;height:17px;background:#d84f55;border-radius:5px 5px 1px 1px;z-index:3;transform:rotate(-5deg)}
+.hat:after{content:"";position:absolute;bottom:-4px;left:-4px;width:39px;height:5px;background:#f1f1ed;border-radius:5px}
+.spark{position:fixed;pointer-events:none;z-index:3;font-size:18px;animation:pop .7s ease-out forwards}
+@keyframes pop{to{transform:translate(var(--x),var(--y)) scale(.2) rotate(180deg);opacity:0}}
+@media(max-height:700px){.app{padding-top:10px;padding-bottom:10px;gap:9px}.title{font-size:22px}button{min-height:54px}.keys{gap:8px}.display{min-height:95px}}
+</style>
+</head>
+<body>
+<div class="snow" id="snow"></div>
+<main class="app">
+<header><div class="eyebrow">❄ WINTER EDITION ❄</div><div class="title">Новогодний калькулятор</div><div class="subtitle">Считай с праздничным настроением</div></header>
+<section class="display" aria-live="polite"><div class="expression" id="expression">Готов к вычислениям</div><div class="result" id="result">0</div></section>
+<section class="keys" id="keys">
+<button class="utility" data-action="clear">AC</button><button class="utility" data-action="back">⌫</button><button class="op" data-value="%">%</button><button class="op" data-value="/">÷</button>
+<button data-value="7">7</button><button data-value="8">8</button><button data-value="9">9</button><button class="op" data-value="*">×</button>
+<button data-value="4">4</button><button data-value="5">5</button><button data-value="6">6</button><button class="op" data-value="-">−</button>
+<button data-value="1">1</button><button data-value="2">2</button><button data-value="3">3</button><button class="op" data-value="+">+</button>
+<button class="zero" data-value="0">0</button><button data-value=".">.</button><button class="equal" data-action="equals">=</button>
+</section>
+<div class="footer"><span>❄ Пусть год будет удачным!</span><span>Нажми на снеговика ☃</span></div>
+</main>
+<div class="snowman" id="snowman" role="button" aria-label="Снеговик"><div class="body"></div><div class="scarf"></div><div class="head"><i class="eye a"></i><i class="eye b"></i><i class="nose"></i></div><div class="hat"></div></div>
+<script>
+const tg=window.Telegram?.WebApp;
+if(tg){tg.ready();tg.expand();try{tg.setHeaderColor('#101a22');tg.setBackgroundColor('#101a22')}catch(e){}}
+const result=document.getElementById('result'),expression=document.getElementById('expression');
+let current='0', previous='', operator='', fresh=false;
+function render(){result.textContent=current;expression.textContent=previous?(previous+' '+({'+':'+','-':'−','*':'×','/':'÷','%':'%'}[operator]||operator)):'Готов к вычислениям'}
+function input(v){
+ if('0123456789'.includes(v)){if(fresh||current==='0'){current=v;fresh=false}else if(current.length<16)current+=v}
+ else if(v==='.'){if(fresh){current='0.';fresh=false}else if(!current.includes('.'))current+='.'}
+ else {if(v==='%' ){current=String(Number(current)/100);fresh=true;render();return}
+ if(operator&&!fresh)calculate();previous=current;operator=v;fresh=true}
+ render()
+}
+function calculate(){if(!operator||!previous)return;const a=Number(previous),b=Number(current);let n;
+ if(operator==='+')n=a+b;else if(operator==='-')n=a-b;else if(operator==='*')n=a*b;else if(operator==='/')n=b===0?NaN:a/b;
+ current=Number.isFinite(n)?String(Number(n.toPrecision(11))):'Ошибка';previous='';operator='';fresh=true;render()}
+function clear(){current='0';previous='';operator='';fresh=false;render()}
+function back(){if(fresh)return;current=current.length>1?current.slice(0,-1):'0';render()}
+document.getElementById('keys').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.value)input(b.dataset.value);else if(b.dataset.action==='clear')clear();else if(b.dataset.action==='back')back();else if(b.dataset.action==='equals')calculate()});
+document.addEventListener('keydown',e=>{if('0123456789.'.includes(e.key))input(e.key);else if(['+','-','*','/','%'].includes(e.key))input(e.key);else if(e.key==='Enter'||e.key==='=')calculate();else if(e.key==='Backspace')back();else if(e.key==='Escape')clear()});
+const snow=document.getElementById('snow');
+for(let i=0;i<42;i++){const f=document.createElement('span');f.className='flake';f.textContent=Math.random()>.5?'❄':'·';f.style.left=Math.random()*100+'%';f.style.fontSize=(7+Math.random()*12)+'px';f.style.animationDuration=(7+Math.random()*12)+'s';f.style.animationDelay=(-Math.random()*18)+'s';f.style.setProperty('--drift',(Math.random()*100-50)+'px');snow.appendChild(f)}
+document.getElementById('snowman').addEventListener('click',e=>{const r=e.currentTarget.getBoundingClientRect();for(let i=0;i<12;i++){const s=document.createElement('span');s.className='spark';s.textContent=['❄','✦','☃'][i%3];s.style.left=(r.left+r.width/2)+'px';s.style.top=(r.top+r.height/2)+'px';s.style.setProperty('--x',(Math.random()*150-75)+'px');s.style.setProperty('--y',(Math.random()*-130-15)+'px');document.body.appendChild(s);setTimeout(()=>s.remove(),750)}});
+render();
+</script>
+</body></html>
